@@ -30,3 +30,25 @@ scrape_configs:
     authorization:
       type: Bearer
       credentials_file: /prometheus/metrics_token
+
+  # ScoutWorks worker (ROLE=worker, ScoutWorks_App production, SCO-7408).
+  #
+  # Since the API split into web and worker services (SCO-4677), only the worker
+  # serves the cluster-wide gauges: scoutworks_quality_gate_*, queue depth and
+  # scoutworks_ci_flaky_tests. Two web replicas would otherwise report them
+  # twice. Without this job those panels show "No data".
+  #
+  # Both services read METRICS_BEARER_TOKEN from the same secret, so this job
+  # uses the same token file as the API job above.
+  - job_name: 'scoutworks-worker'
+    scheme: https
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ['worker.scoutworks.app']
+        labels:
+          env: production
+          service: scoutworks-worker
+    authorization:
+      type: Bearer
+      credentials_file: /prometheus/metrics_token
