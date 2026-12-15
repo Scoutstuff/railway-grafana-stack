@@ -52,3 +52,26 @@ scrape_configs:
     authorization:
       type: Bearer
       credentials_file: /prometheus/metrics_token
+
+  # CI telemetry service (ScoutWorks_Ops, same project as this stack, SCO-8246).
+  #
+  # It serves the quality-gate gauges (scoutworks_quality_gate_*) and
+  # scoutworks_ci_flaky_tests from its own database. Merge this only together
+  # with the production deploy of SCO-8246, which removes the same gauges from
+  # the worker job above: two targets with the same series break the
+  # quality-gate alerts and double the flaky count.
+  #
+  # Private network, so plain http. The service uses the same METRICS_BEARER_TOKEN
+  # value as the API, so this job reuses the same token file.
+  - job_name: 'ci-telemetry'
+    scheme: http
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ['ci-telemetry.railway.internal:8080']
+        labels:
+          env: production
+          service: ci-telemetry
+    authorization:
+      type: Bearer
+      credentials_file: /prometheus/metrics_token
