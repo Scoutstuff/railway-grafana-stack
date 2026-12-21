@@ -53,6 +53,30 @@ scrape_configs:
       type: Bearer
       credentials_file: /prometheus/metrics_token
 
+  # ScoutWorks Pages collaboration service (ROLE=collab, ScoutWorks_App
+  # production, SCO-8436 / SCO-8453).
+  #
+  # Hocuspocus at /api/collab, plus /health and /metrics on the same port. Its
+  # series are scoutworks_collab_*; the alert rules in the app repo
+  # (observability/ops-rules/rules/collab-health-alerts.yaml) read
+  # job=~"scoutworks-api|scoutworks-collab". Merge this only once
+  # collab.scoutworks.app serves /metrics, or the target shows as down.
+  #
+  # The collab service reads METRICS_BEARER_TOKEN from the same secret as the
+  # API, so this job uses the same token file.
+  - job_name: 'scoutworks-collab'
+    scheme: https
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ['collab.scoutworks.app']
+        labels:
+          env: production
+          service: scoutworks-collab
+    authorization:
+      type: Bearer
+      credentials_file: /prometheus/metrics_token
+
   # CI telemetry service (ScoutWorks_Ops, same project as this stack, SCO-8246).
   #
   # It serves the quality-gate gauges (scoutworks_quality_gate_*) and
